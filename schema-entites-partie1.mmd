@@ -1,0 +1,57 @@
+erDiagram
+    UTILISATEUR ||--o{ COMMANDE : "passe"
+    COMMANDE ||--|{ ARTICLE_COMMANDE : "contient"
+    PRODUIT ||--o{ ARTICLE_COMMANDE : "référencé dans"
+    PRODUIT ||--o{ AVIS : "reçoit"
+    UTILISATEUR ||--o{ AVIS : "rédige"
+    UTILISATEUR ||--|| PANIER : "possède (transitoire)"
+    PRODUIT ||--o{ PANIER : "contenu dans"
+
+    UTILISATEUR {
+        string _id PK
+        string nom
+        string email
+        string adresse
+    }
+
+    PRODUIT {
+        string _id PK
+        string sku
+        string name
+        string category
+        decimal price
+        int stock
+        array tags
+        float rating_avg
+    }
+
+    COMMANDE {
+        string _id PK
+        string user_id FK
+        object customer_snapshot
+        decimal montant_total
+        string statut
+        array historique_statut
+        datetime created_at
+    }
+
+    ARTICLE_COMMANDE {
+        string product_id FK
+        string sku
+        int quantite
+        decimal prix_unitaire
+    }
+
+    PANIER {
+        string user_id PK
+        array items
+        datetime expire_at
+    }
+
+    AVIS {
+        string _id PK
+        string product_id FK
+        string user_id FK
+        int note
+        string commentaire
+    }

@@ -1,0 +1,64 @@
+flowchart TB
+    Client([Client / App e-commerce])
+    Gateway[API Gateway]
+
+    Client --> Gateway
+
+    subgraph Ecriture_Operationnelle["Chemin d'écriture opérationnel"]
+        direction TB
+        subgraph ShardCommandes["Commandes — shardées par user_id"]
+            SC1[(Shard 1
+            Replica Set
+            write concern: majority)]
+            SC2[(Shard 2
+            Replica Set
+            write concern: majority)]
+            SC3[(Shard N...)]
+        end
+
+        subgraph ShardProduits["Produits — shardés par category/product_id"]
+            SP1[(Shard 1
+            Replica async
+            read: nearest)]
+            SP2[(Shard 2
+            Replica async
+            read: nearest)]
+        end
+
+        Cache[(Redis
+        Panier / Session
+        clé-valeur, TTL)]
+    end
+
+    Gateway --> ShardCommandes
+    Gateway --> ShardProduits
+    Gateway --> Cache
+    Gateway --> Search[(Elasticsearch
+    Recherche full-text
+    + facettes)]
+    SP1 -.sync index.-> Search
+    SP2 -.sync index.-> Search
+
+    subgraph Lecture_Analytique["Chemin de lecture analytique (CQRS)"]
+        direction TB
+        CDC[[Stream CDC
+        Kafka / Change Streams]]
+        AggColl[(Collection pré-agrégée
+        ventes/produit/jour)]
+        ColStore[(Entrepôt colonnes
+        ClickHouse / Redshift
+        analyses ad hoc)]
+        Dashboard([Tableaux de bord
+        tendances & ventes])
+    end
+
+    ShardCommandes --> CDC
+    CDC --> AggColl
+    CDC --> ColStore
+    AggColl --> Dashboard
+    ColStore --> Dashboard
+
+    style ShardCommandes fill:#ffe0e0,stroke:#c0392b
+    style ShardProduits fill:#e0f0ff,stroke:#2980b9
+    style Lecture_Analytique fill:#eafaf1,stroke:#27ae60
+    style Cache fill:#fff5cc,stroke:#d4ac0d
